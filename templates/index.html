@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Alzheimer Disease Detection{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container">
+        <div class="hero-content">
+            <h1 class="hero-title">Alzheimer Disease Detection</h1>
+            <p class="hero-subtitle">Advanced AI-powered brain image analysis for early detection of Alzheimer's disease</p>
+            <div class="hero-buttons">
+                <a href="{{ url_for('predict') }}" class="btn btn-primary">Try Prediction</a>
+                <a href="{{ url_for('about') }}" class="btn btn-secondary">Learn More</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="features-section">
+    <div class="container">
+        <h2 class="section-title">Key Features</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">🔬</div>
+                <h3>AI-Powered Analysis</h3>
+                <p>Utilizes deep learning models trained on thousands of brain images for accurate detection.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">⚡</div>
+                <h3>Fast Results</h3>
+                <p>Get instant predictions within seconds after uploading your brain scan image.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3>Detailed Reports</h3>
+                <p>Receive comprehensive analysis with probability scores and confidence levels.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🛡️</div>
+                <h3>Privacy Protected</h3>
+                <p>Your images are processed securely and not stored permanently on our servers.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="how-it-works-section">
+    <div class="container">
+        <h2 class="section-title">How It Works</h2>
+        <div class="steps">
+            <div class="step">
+                <div class="step-number">1</div>
+                <h3>Upload Image</h3>
+                <p>Upload a brain scan image (MRI, CT scan, etc.) in PNG, JPG, or JPEG format.</p>
+            </div>
+            <div class="step">
+                <div class="step-number">2</div>
+                <h3>AI Analysis</h3>
+                <p>Our advanced neural network analyzes the image for signs of Alzheimer's disease.</p>
+            </div>
+            <div class="step">
+                <div class="step-number">3</div>
+                <h3>Get Results</h3>
+                <p>Receive instant results with detailed probability scores and classification.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="cta-section">
+    <div class="container">
+        <h2>Ready to Get Started?</h2>
+        <p>Upload a brain scan image and get instant AI-powered analysis</p>
+        <a href="{{ url_for('predict') }}" class="btn btn-primary btn-large">Start Prediction</a>
+    </div>
+</div>
+{% endblock %}

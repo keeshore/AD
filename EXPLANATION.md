@@ -1,0 +1,513 @@
+# Alzheimer Disease Detection Codebase - Detailed Explanation
+
+## 1) What this project is
+
+This repository contains a **binary Alzheimer image classification system** with:
+
+- A modern training/evaluation pipeline in `core/` using TensorFlow and transfer learning.
+- A Flask web app (`app.py`) for uploading an image and getting prediction results.
+- Legacy/experimental scripts (`CGCN.py`, root `predict.py`, `model_architecture.json`) from an earlier CNN workflow.
+- Frontend templates/CSS for a complete web UI.
+
+The primary active system is the `core/` pipeline + `app.py`.
+
+---
+
+## 2) High-level architecture
+
+Main components:
+
+1. **Configuration layer**: `core/config.py`
+2. **Data layer**: `core/data.py` and `core/utils.py`
+3. **Model definition**: `core/model.py`
+4. **Training**: `core/train.py`
+5. **Evaluation and metrics export**: `core/evaluate.py`
+6. **Inference (CLI)**: `core/predict.py`
+7. **Inference (Web app)**: `app.py` + `templates/` + `static/style.css`
+8. **Artifacts**: `artifacts/model.h5` (expected), `artifacts/metrics.json`, plots, class weights
+
+Logical flow:
+
+- Dataset is read from `dataset/NonDemented` and `dataset/MildDemented`.
+- Training builds transfer-learning classifier and saves best model.
+- Evaluation computes threshold and metrics, then writes `artifacts/metrics.json`.
+- Web app loads model + threshold and uses them for uploaded-image predictions.
+
+---
+
+## 3) File-by-file explanation
+
+## Root files
+
+### `app.py` (Flask web application)
+
+Purpose:
+- Serves website pages (`/`, `/about`, `/predict`).
+- Accepts image upload, preprocesses image, runs model inference, and renders prediction details.
+
+Key behavior:
+- Loads model once at startup via `load_model_and_threshold()`.
+- Reads optimal threshold from `artifacts/metrics.json` if available; defaults to `0.5`.
+- Validates upload type (`png`, `jpg`, `jpeg`, `gif`) and max upload size (16MB).
+- Preprocessing:
+  - Read bytes -> PIL image
+  - Convert to RGB
+  - Resize to `IMG_SIZE` from config (currently `(224, 224)`)
+  - Normalize to `[0,1]`
+  - Add batch dimension `(1, H, W, 3)`
+- Prediction logic:
+  - Model output is interpreted as `prob_mild`
+  - `prob_non = 1 - prob_mild`
+  - Class decision by threshold
+- Stores uploaded files in `static/uploads/` for display in result page.
+
+Important note:
+- `app.secret_key` is hardcoded and marked to change in production.
+
+---
+
+### `CGCN.py` (legacy monolithic training script)
+
+Purpose:
+- Older experimental code that combines:
+  - Custom model/loss definitions
+  - Data loading from `dataset/`
+  - CNN training
+  - Plotting
+  - Evaluation
+  - Model and architecture JSON export
+
+What it does:
+- Defines functions: `dice_loss`, `dice_coef`, `iou_score`, and `GCN()`.
+- Builds a U-Net-like partial network in `GCN()`, but later replaces model with `Sequential()` CNN.
+- Loads only two classes (`NonDemented`, `MildDemented`) and resizes images to `64x64`.
+- Trains 20 epochs on random split.
+- Saves `CGCN.h5`, writes `model_architecture.json`.
+- Computes many metrics and plots.
+
+Issues in this file:
+- Mixed architecture intent (GCN/U-Net-like + separate Sequential model).
+- Duplicate imports and duplicate model save calls.
+- Uses `.sum().float()` in `iou_score`, which is PyTorch-like and incompatible with NumPy/TensorFlow tensors in this context.
+- Legacy optimizer parameter style (`lr=`).
+- Contains large amount of ad-hoc metric logic.
+
+Interpretation:
+- This appears to be an older prototype retained for reference; not used by the current `core/` pipeline.
+
+---
+
+### `predict.py` (root, legacy single-image script)
+
+Purpose:
+- Standalone script for loading `alzheimers.h5`, applying bilateral filtering, and predicting one image (`12.jpg`).
+
+Current structure:
+- Starts with a triple-quoted old block (effectively commented legacy code).
+- Active code includes:
+  - H5 patch helper (`patch_h5_input_shape_if_needed`) to repair model config dimensional mismatch.
+  - Safe model loading wrapper (`load_alzheimers_model`).
+  - Bilateral image filtering via OpenCV.
+  - 4-class prediction with class labels.
+  - Optional Matplotlib display of original and filtered image.
+
+Interpretation:
+- This is another legacy/compatibility script for a different model file (`alzheimers.h5`) and likely a different 4-class setup.
+- Not integrated into `core/` or Flask app.
+
+---
+
+### `requirements.txt`
+
+Dependencies:
+- `tensorflow==2.13.0`
+- `numpy<1.25.0`
+- `opencv-python<4.10.0`
+- `matplotlib`
+- `scikit-learn`
+- `pillow`
+- `flask`
+- `werkzeug`
+
+Purpose:
+- Supports both deep learning pipeline and web app.
+
+---
+
+### `run_app.bat`
+
+Simple Windows launcher:
+- Prints instructions.
+- Runs `python app.py`.
+- Pauses terminal afterward.
+
+---
+
+### `model_architecture.json`
+
+Purpose:
+- Serialized architecture of an older Keras Sequential model (`64x64` input, Conv/Pool/Flatten/Dense binary output).
+
+Interpretation:
+- Generated by `CGCN.py`.
+- Legacy artifact, not central to current transfer-learning pipeline.
+
+---
+
+## `core/` package
+
+### `core/__init__.py`
+
+Contains only package-level comment:
+- Indicates this package is the core binary classification pipeline.
+
+---
+
+### `core/config.py`
+
+Central configuration source:
+- Image/training parameters:
+  - `IMG_SIZE=(224,224)`
+  - `BATCH_SIZE=32`
+  - `EPOCHS=30`
+  - `SEED=42`
+- Dataset and label definitions:
+  - `DATA_DIR="dataset"`
+  - `CLASS_NAMES=["NonDemented","MildDemented"]`
+  - `LABEL_MAP={"NonDemented":0,"MildDemented":1}`
+  - `POSITIVE_CLASS="MildDemented"`
+  - `NEGATIVE_CLASS="NonDemented"`
+- Artifact paths:
+  - `MODEL_PATH="artifacts/model.h5"`
+  - `METRICS_PATH="artifacts/metrics.json"`
+  - `PLOTS_DIR="artifacts/plots"`
+- Transfer-learning settings:
+  - `BASE_MODEL_NAME="EfficientNetB0"`
+  - `LEARNING_RATE=1e-3`
+  - `PHASE1_EPOCHS=15`
+  - `FINE_TUNE_LAYERS=30`
+  - `PHASE2_LEARNING_RATE=1e-5` (declared; compile currently hardcodes `1e-5` in `train.py`)
+
+Also provides:
+- `ensure_artifacts_dirs()` to create required output directories.
+
+---
+
+### `core/utils.py`
+
+Utility helpers:
+- `get_image_extensions()` returns allowed image suffixes.
+- `is_image_file(path)` checks if extension is `.jpg`, `.jpeg`, or `.png`.
+
+---
+
+### `core/data.py`
+
+Responsibilities:
+- Discover dataset files and labels.
+- Perform stratified train/val/test splits.
+- Build `tf.data.Dataset` pipelines with preprocess + optional augmentation.
+
+Key functions:
+- `_collect_paths_and_labels()`
+  - Scans `dataset/NonDemented` and `dataset/MildDemented`.
+  - Validates directory existence and non-empty image presence.
+- `_decode_and_preprocess(path, label, augment)`
+  - Reads image, decodes to 3 channels, resizes to `IMG_SIZE`, scales to `[0,1]`.
+  - Optional augmentations for train:
+    - horizontal flip
+    - vertical flip
+    - brightness jitter
+- `get_datasets()`
+  - Stratified split:
+    - 70% train
+    - 15% val
+    - 15% test
+  - Returns:
+    - `train_ds`, `val_ds`, `test_ds`
+    - `y_test` labels
+    - `x_test` paths
+
+Implementation quality:
+- Good use of `tf.data` (`map`, `batch`, `prefetch`) and reproducible seeding.
+
+---
+
+### `core/model.py`
+
+Defines binary classifier using transfer learning.
+
+`build_model(freeze_backbone=True, learning_rate=None)`:
+- Selects backbone:
+  - EfficientNetB0 or MobileNetV2 (based on config).
+- Freezes or unfreezes backbone.
+- Adds classification head:
+  - GlobalAveragePooling2D
+  - BatchNormalization
+  - Dropout(0.5)
+  - Dense(128, relu)
+  - Dropout(0.3)
+  - Dense(1, sigmoid)
+- Compiles with:
+  - Adam optimizer
+  - binary cross-entropy
+  - metrics: accuracy, ROC-AUC, PR-AUC
+
+Returns both `model` and `backbone` to support staged fine-tuning in training script.
+
+---
+
+### `core/train.py`
+
+Main training pipeline.
+
+What it does:
+1. Sets random seeds.
+2. Creates artifact dirs.
+3. Prints label mapping and class distribution over train/val/test.
+4. Computes class weights and saves `artifacts/class_weights.json`.
+5. Builds datasets.
+6. Defines callbacks:
+   - `ModelCheckpoint` (best by `val_loss`) -> `artifacts/model.h5`
+   - `EarlyStopping` (`val_loss`, patience 15)
+   - `ReduceLROnPlateau` (`val_loss`, factor 0.5, patience 5)
+7. **Phase 1**:
+   - Train head with backbone frozen.
+8. **Phase 2**:
+   - Load best weights.
+   - Unfreeze last `FINE_TUNE_LAYERS` except BatchNorm layers.
+   - Re-compile with lower LR and continue training.
+9. Saves training/validation curves in `artifacts/plots/`.
+
+Important behavior details:
+- `class_weight` is computed and saved but currently **not passed** to `model.fit` (lines commented). This is intentional in current code comments.
+- Uses H5 save format (`save_format='h5'`) and `.h5` model path.
+
+---
+
+### `core/evaluate.py`
+
+Evaluation pipeline that produces metrics and plots.
+
+Workflow:
+1. Loads trained model from `MODEL_PATH`.
+2. Rebuilds datasets and predicts probabilities on test set.
+3. Computes ROC curve and picks **optimal threshold** using Youden's J (`argmax(tpr - fpr)`).
+4. Converts probabilities to binary predictions using this threshold.
+5. Computes metrics:
+   - accuracy, precision, recall, f1
+   - ROC-AUC, PR-AUC
+   - sensitivity, specificity
+   - baseline accuracy (always predict NonDemented)
+6. Saves plots:
+   - confusion matrix
+   - ROC curve
+   - PR curve
+7. Saves all metrics to `artifacts/metrics.json`.
+
+Key output contract:
+- `metrics.json` stores threshold used by:
+  - `core/predict.py`
+  - `app.py`
+
+This keeps inference threshold aligned with evaluation findings.
+
+---
+
+### `core/predict.py` (CLI inference)
+
+Purpose:
+- Command-line single-image inference for current model.
+
+Usage:
+- `python -m core.predict --image "path/to/image.jpg"`
+
+Process:
+- Validates image path and model existence.
+- Loads model.
+- Loads threshold from `metrics.json` if available.
+- Preprocesses image to `IMG_SIZE`, normalize, add batch dim.
+- Predicts and prints class + probabilities + threshold used.
+
+---
+
+### `core/sanity_check.py`
+
+Purpose:
+- Quick validation script for dataset/model setup and label interpretation.
+
+Checks:
+1. Dataset folder existence.
+2. Label mapping consistency with expected binary mapping.
+3. Model load (if available).
+4. Runs prediction on 6 random dataset images.
+5. Confirms confusion matrix label order `[0,1] = [NonDemented, MildDemented]`.
+
+Why useful:
+- Prevents common mistakes where positive/negative class meanings are accidentally swapped.
+
+---
+
+## Templates and frontend assets
+
+### `templates/base.html`
+
+Layout shell:
+- Navbar with links to Home, Predict, About.
+- Flash message area for errors/success.
+- Footer with research-use disclaimer.
+- Imports `static/style.css` and Google font.
+
+---
+
+### `templates/index.html`
+
+Home/landing page:
+- Hero section with CTA.
+- Feature cards.
+- "How it works" steps.
+- Final CTA to prediction page.
+
+---
+
+### `templates/about.html`
+
+Project information:
+- Mission statement.
+- Tech overview (mentions EfficientNetB0).
+- Example performance numbers displayed as static text.
+- Medical disclaimer section.
+
+---
+
+### `templates/predict.html`
+
+Prediction UI:
+- Upload form for image files.
+- Drag-and-drop + client-side preview (vanilla JS).
+- Displays result card if prediction done:
+  - predicted class badge
+  - probability bars
+  - confidence and threshold
+  - uploaded image preview
+
+---
+
+### `static/style.css`
+
+Single stylesheet for all pages:
+- Global reset and typography.
+- Gradient-themed visual style.
+- Responsive components for navbar, cards, upload area, result views.
+- Mobile adjustments via media query.
+
+---
+
+## Artifacts
+
+### `artifacts/metrics.json`
+
+Stores evaluation outputs and selected threshold.
+
+Current values indicate:
+- Accuracy: ~0.7733
+- Precision: ~0.6515
+- Recall/Sensitivity: ~0.7963
+- Specificity: ~0.7604
+- ROC-AUC: ~0.8127
+- PR-AUC: ~0.6794
+- Confusion matrix: `[[73, 23], [11, 43]]` as `[[TN, FP], [FN, TP]]`
+- Threshold: ~`0.0403` (very low vs default 0.5)
+
+Implication:
+- Model likely calibrated so many positive probabilities are low; threshold optimization significantly changes classification behavior.
+
+---
+
+### `artifacts/class_weights.json`
+
+Saved class weights from training data:
+- class `0`: `0.779...`
+- class `1`: `1.396`
+
+Interpretation:
+- Positive class appears less frequent than negative class in training split.
+
+---
+
+## 4) End-to-end operational workflow
+
+Recommended practical order:
+
+1. Install dependencies
+   - `pip install -r requirements.txt`
+2. Train model
+   - `python -m core.train`
+3. Evaluate model and export threshold/metrics
+   - `python -m core.evaluate`
+4. Test one image from CLI
+   - `python -m core.predict --image "path/to/image.jpg"`
+5. Run web app
+   - `python app.py` or `run_app.bat`
+
+Web app prediction requires:
+- `artifacts/model.h5` to exist
+- Optional but recommended: `artifacts/metrics.json` for tuned threshold
+
+---
+
+## 5) Notable technical strengths
+
+- Clear separation of concerns in `core/`.
+- Reproducible split and seeds.
+- Proper tf.data pipeline with prefetching.
+- Two-phase transfer learning strategy (freeze then fine-tune).
+- Evaluation computes both ROC-AUC and PR-AUC.
+- Threshold optimization is propagated to inference and app.
+
+---
+
+## 6) Important inconsistencies and risks
+
+1. **Mixed legacy vs current code in repo**
+   - `CGCN.py`, root `predict.py`, and `model_architecture.json` represent older flows and can confuse maintainers.
+
+2. **`PHASE2_LEARNING_RATE` not used directly**
+   - `train.py` currently compiles phase-2 optimizer with literal `1e-5` instead of config constant.
+
+3. **Class weights computed but not applied**
+   - Class imbalance mitigation is currently disabled in `model.fit`.
+
+4. **Very low threshold (~0.04)**
+   - Can improve recall but may increase false positives in real usage; should be monitored with external validation.
+
+5. **Hardcoded Flask secret key**
+   - Must be changed for deployment.
+
+6. **About page metrics are static text**
+   - Could drift from latest `metrics.json` results.
+
+---
+
+## 7) Quick map of which code to trust for production
+
+Use these as primary:
+- `core/config.py`
+- `core/data.py`
+- `core/model.py`
+- `core/train.py`
+- `core/evaluate.py`
+- `core/predict.py`
+- `app.py`
+- `templates/*`, `static/style.css`
+
+Treat as historical/experimental:
+- `CGCN.py`
+- root `predict.py`
+- `model_architecture.json`
+
+---
+
+## 8) Summary
+
+This project has evolved from an earlier custom CNN prototype into a cleaner transfer-learning binary classifier with a complete inference web UI. The modern `core/` pipeline is structurally solid and already includes many good practices (stratified split, staged fine-tuning, metric-rich evaluation, threshold tuning). The main improvement opportunities are cleanup of legacy files, stricter configuration consistency, and deployment/security hardening for the Flask app.

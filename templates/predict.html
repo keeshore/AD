@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Predict - Alzheimer Disease Detection{% endblock %}
+
+{% block content %}
+<div class="predict-page">
+    <div class="container">
+        <div class="predict-header">
+            <h1>Alzheimer Disease Prediction</h1>
+            <p>Upload a brain scan image to get AI-powered analysis</p>
+        </div>
+
+        <div class="predict-content">
+            <div class="upload-section">
+                <form method="POST" enctype="multipart/form-data" class="upload-form">
+                    <div class="file-upload-area" id="uploadArea">
+                        <input type="file" name="file" id="fileInput" accept="image/png,image/jpeg,image/jpg" required>
+                        <div class="upload-placeholder">
+                            <div class="upload-icon">📁</div>
+                            <p class="upload-text">Click to upload or drag and drop</p>
+                            <p class="upload-hint">PNG, JPG, JPEG up to 16MB</p>
+                        </div>
+                        <div class="file-preview" id="filePreview" style="display: none;">
+                            <img id="previewImage" src="" alt="Preview">
+                            <span class="file-name" id="fileName"></span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-large">Analyze Image</button>
+                </form>
+            </div>
+
+            {% if show_result and result %}
+            <div class="result-section">
+                <h2>Prediction Results</h2>
+                
+                {% if uploaded_image %}
+                <div class="result-image">
+                    <h3>Uploaded Image</h3>
+                    <img src="{{ url_for('static', filename='uploads/' + uploaded_image) }}" alt="Uploaded image" class="result-img">
+                </div>
+                {% endif %}
+
+                <div class="result-card">
+                    <div class="result-header">
+                        <h3>Predicted Class</h3>
+                        <span class="prediction-badge prediction-{{ 'mild' if result.predicted_class == 'MildDemented' else 'non' }}">
+                            {{ result.predicted_class }}
+                        </span>
+                    </div>
+
+                    <div class="probability-section">
+                        <div class="probability-item">
+                            <div class="prob-label">
+                                <span>MildDemented Probability</span>
+                                <span class="prob-value">{{ "%.2f"|format(result.prob_mild * 100) }}%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: {{ result.prob_mild * 100 }}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="probability-item">
+                            <div class="prob-label">
+                                <span>NonDemented Probability</span>
+                                <span class="prob-value">{{ "%.2f"|format(result.prob_non * 100) }}%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: {{ result.prob_non * 100 }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="confidence-info">
+                        <p><strong>Confidence:</strong> {{ "%.2f"|format(result.confidence) }}%</p>
+                        <p><strong>Threshold Used:</strong> {{ "%.4f"|format(result.threshold) }}</p>
+                    </div>
+                </div>
+
+                <div class="result-actions">
+                    <a href="{{ url_for('predict') }}" class="btn btn-secondary">Analyze Another Image</a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    // File upload preview
+    const fileInput = document.getElementById('fileInput');
+    const uploadArea = document.getElementById('uploadArea');
+    const filePreview = document.getElementById('filePreview');
+    const previewImage = document.getElementById('previewImage');
+    const fileName = document.getElementById('fileName');
+    const uploadPlaceholder = uploadArea.querySelector('.upload-placeholder');
+
+    fileInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImage.src = e.target.result;
+                fileName.textContent = file.name;
+                uploadPlaceholder.style.display = 'none';
+                filePreview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    // Drag and drop
+    uploadArea.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        uploadArea.classList.add('drag-over');
+    });
+
+    uploadArea.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        uploadArea.classList.remove('drag-over');
+    });
+
+    uploadArea.addEventListener('drop', function(e) {
+        e.preventDefault();
+        uploadArea.classList.remove('drag-over');
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            fileInput.dispatchEvent(new Event('change'));
+        }
+    });
+</script>
+{% endblock %}

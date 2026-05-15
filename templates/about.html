@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}About Us - Alzheimer Disease Detection{% endblock %}
+
+{% block content %}
+<div class="about-page">
+    <div class="container">
+        <div class="about-header">
+            <h1>About Alzheimer Disease Detection</h1>
+            <p class="about-subtitle">Empowering early detection through artificial intelligence</p>
+        </div>
+
+        <div class="about-content">
+            <section class="about-section">
+                <h2>Our Mission</h2>
+                <p>
+                    Alzheimer's disease is a progressive neurodegenerative disorder that affects millions of people worldwide. 
+                    Early detection is crucial for effective treatment and management. Our AI-powered detection system aims to 
+                    assist healthcare professionals in identifying potential signs of Alzheimer's disease through advanced 
+                    image analysis technology.
+                </p>
+            </section>
+
+            <section class="about-section">
+                <h2>Technology</h2>
+                <p>
+                    Our system utilizes state-of-the-art deep learning models, specifically EfficientNetB0, a powerful 
+                    convolutional neural network architecture. The model has been trained on a comprehensive dataset of 
+                    brain images to accurately distinguish between NonDemented and MildDemented cases.
+                </p>
+                <div class="tech-details">
+                    <div class="tech-item">
+                        <strong>Model Architecture:</strong> EfficientNetB0 with Transfer Learning
+                    </div>
+                    <div class="tech-item">
+                        <strong>Accuracy:</strong> 77.33%
+                    </div>
+                    <div class="tech-item">
+                        <strong>Sensitivity:</strong> 79.63%
+                    </div>
+                    <div class="tech-item">
+                        <strong>Specificity:</strong> 76.04%
+                    </div>
+                </div>
+            </section>
+
+            <section class="about-section">
+                <h2>How It Works</h2>
+                <p>
+                    The system processes brain scan images through a sophisticated pipeline:
+                </p>
+                <ol class="process-list">
+                    <li><strong>Image Preprocessing:</strong> Images are resized and normalized to match the model's input requirements.</li>
+                    <li><strong>Feature Extraction:</strong> The EfficientNetB0 backbone extracts relevant features from the image.</li>
+                    <li><strong>Classification:</strong> A trained classifier determines the probability of Alzheimer's disease.</li>
+                    <li><strong>Results:</strong> Results are presented with confidence scores and detailed probabilities.</li>
+                </ol>
+            </section>
+
+            <section class="about-section">
+                <h2>Important Disclaimer</h2>
+                <div class="disclaimer-box">
+                    <p>
+                        <strong>⚠️ Medical Disclaimer:</strong> This tool is designed for research and educational purposes only. 
+                        It should NOT be used as a substitute for professional medical diagnosis, advice, or treatment. 
+                        Always consult with qualified healthcare professionals for medical concerns and diagnosis.
+                    </p>
+                    <p>
+                        The predictions provided by this system are based on machine learning algorithms and may not always be accurate. 
+                        False positives and false negatives are possible. This tool is intended to assist healthcare professionals, 
+                        not replace their expertise.
+                    </p>
+                </div>
+            </section>
+
+            <section class="about-section">
+                <h2>Contact & Support</h2>
+                <p>
+                    For questions, feedback, or support regarding this system, please contact your healthcare provider or 
+                    the development team.
+                </p>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}

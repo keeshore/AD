@@ -1,0 +1,37 @@
+{
+  "positive_class_name": "MildDemented",
+  "negative_class_name": "NonDemented",
+  "label_mapping": {
+    "NonDemented": 0,
+    "MildDemented": 1
+  },
+  "img_size": [
+    224,
+    224
+  ],
+  "threshold": 0.04026740789413452,
+  "default_threshold": 0.5,
+  "accuracy": 0.7733333333333333,
+  "precision": 0.6515151515151515,
+  "recall": 0.7962962962962963,
+  "f1_score": 0.7166666666666667,
+  "roc_auc": 0.8126929012345678,
+  "pr_auc": 0.6794108855757404,
+  "sensitivity": 0.7962962962962963,
+  "specificity": 0.7604166666666666,
+  "baseline_accuracy_always_non_demented": 0.64,
+  "confusion_matrix": [
+    [
+      73,
+      23
+    ],
+    [
+      11,
+      43
+    ]
+  ],
+  "class_weights": {
+    "0": 0.7790178571428571,
+    "1": 1.396
+  }
+}
